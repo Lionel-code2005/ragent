@@ -18,6 +18,8 @@
 package com.nageoffer.ai.ragent;
 
 import org.mybatis.spring.annotation.MapperScan;
+import org.redisson.spring.starter.RedissonAutoConfigurationV2;
+import org.redisson.spring.starter.RedissonAutoConfigurationV4;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -25,7 +27,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * Ragent 核心应用启动类
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = {
+        RedissonAutoConfigurationV2.class,
+        RedissonAutoConfigurationV4.class
+})
 @EnableScheduling
 @MapperScan(basePackages = {
         "com.nageoffer.ai.ragent.rag.dao.mapper",
@@ -39,3 +44,11 @@ public class RagentApplication {
         SpringApplication.run(RagentApplication.class, args);
     }
 }
+
+/*
+docker start postgres
+docker start redis
+docker start rustfs
+
+http://localhost:5177
+ */

@@ -17,7 +17,7 @@ spring:
     type: com.zaxxer.hikari.HikariDataSource
     username: postgres
     password: postgres
-    url: jdbc:postgresql://127.0.0.1:5432/ragent?client_encoding=UTF8
+    url: jdbc:postgresql://localhost:15432/ragent?client_encoding=UTF8
     hikari:
       connection-timeout: 5000
       idle-timeout: 600000
@@ -30,7 +30,7 @@ spring:
     redis:
       host: 127.0.0.1
       port: 6379
-      password: 123456
+      password: 875649wzh
 
 milvus:
   uri: http://localhost:19530
@@ -64,6 +64,8 @@ rag:
     ttl-minutes: 60
     summary-max-chars: 200
     title-max-length: 30
+    max-tokens: 2000
+    token-buffer-percent: 0.10
 
   semaphore:
     document-upload:
@@ -96,6 +98,11 @@ rag:
   trace:
     enabled: true
     max-error-length: 1000
+
+  sensitive-check:
+    enabled: true
+    word-file-path: sensitive-words.txt
+    reject-message: 您的问题包含敏感内容，请调整后重新提问
 
 ai:
   providers:

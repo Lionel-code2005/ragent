@@ -30,6 +30,8 @@ import com.nageoffer.ai.ragent.rag.service.bo.ConversationMessageBO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,6 +54,14 @@ public class JdbcConversationMemoryStore implements ConversationMemoryStore {
 
     @Override
     public List<ChatMessage> loadHistory(String conversationId, String userId) {
+        int maxTokens = memoryProperties.getMaxTokens();
+        if (maxTokens <= 0) {
+            return loadHistoryByTurns(conversationId, userId);
+        }
+        return loadHistoryByTokens(conversationId, userId, maxTokens);
+    }
+
+    private List<ChatMessage> loadHistoryByTurns(String conversationId, String userId) {
         int maxMessages = resolveMaxHistoryMessages();
         List<ConversationMessageVO> dbMessages = conversationMessageService.listMessages(
                 conversationId,
@@ -69,6 +79,49 @@ public class JdbcConversationMemoryStore implements ConversationMemoryStore {
                 .collect(Collectors.toList());
 
         return normalizeHistory(result);
+    }
+
+    private List<ChatMessage> loadHistoryByTokens(String conversationId, String userId, int maxTokens) {
+        int fetchLimit = 200;
+        List<ConversationMessageVO> dbMessages = conversationMessageService.listMessages(
+                conversationId,
+                userId,
+                fetchLimit,
+                ConversationMessageOrder.DESC
+        );
+        if (CollUtil.isEmpty(dbMessages)) {
+            return List.of();
+        }
+
+        List<ChatMessage> allMessages = dbMessages.stream()
+                .map(this::toChatMessage)
+                .filter(this::isHistoryMessage)
+                .collect(Collectors.toList());
+
+        if (allMessages.isEmpty()) {
+            return List.of();
+        }
+
+        double bufferPercent = memoryProperties.getTokenBufferPercent();
+        int upperBound = (int) (maxTokens * (1 + bufferPercent));
+
+        int accumulatedTokens = 0;
+        List<ChatMessage> kept = new ArrayList<>();
+
+        for (int i = allMessages.size() - 1; i >= 0; i--) {
+            ChatMessage msg = allMessages.get(i);
+            int msgTokens = TokenEstimator.estimate(msg.getContent());
+            if (accumulatedTokens + msgTokens > upperBound && !kept.isEmpty()) {
+                break;
+            }
+            accumulatedTokens += msgTokens;
+            kept.add(msg);
+        }
+
+        Collections.reverse(kept);
+        log.debug("Token 滑动窗口截断 - conversationId: {}, 总消息数: {}, 保留: {}, 估算token: {}",
+                conversationId, allMessages.size(), kept.size(), accumulatedTokens);
+        return normalizeHistory(kept);
     }
 
     @Override

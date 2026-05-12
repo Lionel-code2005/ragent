@@ -72,4 +72,14 @@ public class MemoryProperties {
     @Min(10)
     @Max(100)
     private Integer titleMaxLength = 30;
+
+    /**
+     * Token 滑动窗口最大 token 数，<=0 时回退到按轮数保留
+     */
+    private Integer maxTokens = 2000;
+
+    /**
+     * Token 窗口上下缓冲百分比（0.1 表示 ±10%）
+     */
+    private Double tokenBufferPercent = 0.10;
 }

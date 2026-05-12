@@ -23,7 +23,11 @@ import jakarta.validation.ConstraintValidatorContext;
 
 /**
  * 记忆配置校验器
- * 校验摘要相关配置的合理性
+ * 校验摘要相关配置的合理性。
+ * <p>
+ * 当启用摘要且未配置 token 模式（maxTokens <= 0）时，summaryStartTurns 必须大于 historyKeepTurns。
+ * token 模式下摘要仍依赖 historyKeepTurns 确定截断点，因此约束保持一致。
+ * </p>
  */
 public class MemoryConfigValidator implements ConstraintValidator<ValidMemoryConfig, MemoryProperties> {
 
@@ -33,12 +37,10 @@ public class MemoryConfigValidator implements ConstraintValidator<ValidMemoryCon
             return true;
         }
 
-        // 如果启用了摘要功能，需要校验配置的合理性
         if (Boolean.TRUE.equals(config.getSummaryEnabled())) {
             Integer summaryStartTurns = config.getSummaryStartTurns();
             Integer historyKeepTurns = config.getHistoryKeepTurns();
 
-            // 摘要触发轮数必须大于保留轮数
             if (summaryStartTurns <= historyKeepTurns) {
                 context.disableDefaultConstraintViolation();
                 context.buildConstraintViolationWithTemplate(
